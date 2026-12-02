@@ -22,7 +22,7 @@ public class ImportAdmissionService {
     @Value("${campus.imports.global-commit-rate:60}") private int globalCommitRate;
     @Value("${campus.imports.owner-status-rate:60}") private int ownerStatusRate;
     @Value("${campus.imports.global-status-rate:600}") private int globalStatusRate;
-    public ImportAdmissionService(JdbcTemplate jdbc,Clock clock,ImportStorageProperties limits) { this.jdbc=new ImportJdbcTemplate(jdbc.getDataSource());this.clock=clock;this.limits=limits; }
+    public ImportAdmissionService(JdbcTemplate jdbc,Clock clock,ImportStorageProperties limits) { this.jdbc=new ImportJdbcTemplate(jdbc);this.clock=clock;this.limits=limits; }
 
     void lock(UUID owner) {
         globalLock(); String key="OWNER:"+owner;

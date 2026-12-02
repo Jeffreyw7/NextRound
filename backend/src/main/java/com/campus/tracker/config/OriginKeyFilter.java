@@ -9,10 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-final class OriginKeyFilter extends OncePerRequestFilter {
+public final class OriginKeyFilter extends OncePerRequestFilter {
     private final byte[] key;
 
-    OriginKeyFilter(String key) {
+    public OriginKeyFilter(String key) {
         if (!key.matches("[A-Za-z0-9_-]{32,128}")) {
             throw new IllegalArgumentException("STAGING_ORIGIN_KEY must contain 32 to 128 URL-safe characters");
         }

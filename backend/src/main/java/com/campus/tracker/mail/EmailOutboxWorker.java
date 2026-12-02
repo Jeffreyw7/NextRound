@@ -4,6 +4,8 @@ import com.campus.tracker.auth.verification.AuthRateLimiter;
 import java.time.*;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ThreadLocalRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,9 @@ public class EmailOutboxWorker {
     private final Clock clock;
     private final AuthRateLimiter limiter;
     private final Semaphore deliveries = new Semaphore(2);
+    private final AtomicLong rejected = new AtomicLong();
+    private volatile long lastCompleted;
+    private volatile boolean failed;
     private boolean primaryTime;
     private volatile Instant lastPoll;
     private volatile boolean stopping;
@@ -53,10 +58,14 @@ public class EmailOutboxWorker {
         this(jdbc, manager, crypto, sender, clock, limiter);
         primaryTime = environment.acceptsProfiles(Profiles.of("prod"));
     }
+    public int active() { return 2-deliveries.availablePermits(); }
+    public long rejected() { return rejected.get(); }
+    public boolean healthy() { return lastCompleted != 0 && !failed && !stopping && System.nanoTime()-lastCompleted<TimeUnit.SECONDS.toNanos(120); }
     public Instant lastPollAt() { return lastPoll; }
     @PreDestroy public void stop() { stopping = true; }
     public void deliverPending() {
-        if (stopping || !deliveries.tryAcquire()) return;
+        if (stopping) return;
+        if (!deliveries.tryAcquire()) { rejected.incrementAndGet();return; }
         try {
             lastPoll = now().toInstant();
             cleanupVerification();
@@ -68,7 +77,9 @@ public class EmailOutboxWorker {
                     ORDER BY next_attempt_at,id LIMIT 25
                     """, UUID.class, now, now);
             for (UUID id : ids) { if(stopping) break; deliver(id); }
-        } finally { deliveries.release(); }
+            failed = false; lastCompleted = System.nanoTime();
+        } catch (RuntimeException failure) { failed = true; throw failure; }
+        finally { deliveries.release(); }
     }
     private void deliver(UUID id) {
         UUID owner = UUID.randomUUID();

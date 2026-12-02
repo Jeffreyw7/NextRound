@@ -64,6 +64,8 @@ server:
     include-stacktrace: never
 # Allow demo signup locally; the production profile changes this default.
 campus:
+  monitoring:
+    token: ${MONITORING_TOKEN:}
   registration-enabled: ${REGISTRATION_ENABLED:true}
   # Tighten these import ceilings when needed; startup rejects increases or nonpositive values.
   imports:
@@ -112,3 +114,22 @@ campus:
     audit-secret: ${RESET_AUDIT_SECRET:local-development-audit-secret-not-for-production}
     audit-key-id: ${RESET_AUDIT_KEY_ID:local-audit}
     worker-enabled: ${campus.mail.worker-enabled}
+
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: prometheus
+  endpoint:
+    prometheus:
+      access: read-only
+  metrics:
+    enable:
+      disk: false
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,500ms,1s,5s

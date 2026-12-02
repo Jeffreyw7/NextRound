@@ -1,0 +1,30 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'campus_recovery_intake_oldest_seconds{job="campus-private"}'
+        values: '45 45 45 45 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 45s
+        alertname: CampusRecoveryBacklog
+        exp_alerts:
+          - exp_labels: {job: campus-private, severity: warning, owner: Jeffrey-Wang}
+            exp_annotations: {summary: 'Recovery intake or eligible mail is approaching its deadline', runbook: 'docs/MONITORING.md#incident-response'}
+      - eval_time: 2m
+        alertname: CampusRecoveryBacklog
+        exp_alerts: []
+  - interval: 15s
+    input_series:
+      - series: 'campus_audit_snapshot_missing{job="campus-private"}'
+        values: '1 1 1 1 1 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: CampusAuditExportStale
+        exp_alerts:
+          - exp_labels: {job: campus-private, severity: critical, owner: Jeffrey-Wang}
+            exp_annotations: {summary: 'Durable audit snapshot is missing, stale, failed, or has a future clock', runbook: 'docs/MONITORING.md#incident-response'}
+      - eval_time: 2m
+        alertname: CampusAuditExportStale
+        exp_alerts: []

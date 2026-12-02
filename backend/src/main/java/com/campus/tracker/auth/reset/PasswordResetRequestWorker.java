@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import static com.campus.tracker.auth.reset.PasswordResetService.stamp;
 
 /** Fenced intake leases end before acquiring account locks; no email leaves this process here. */
@@ -27,6 +27,7 @@ public class PasswordResetRequestWorker {
     private final PasswordResetService resets;
     private final TransactionTemplate transaction;
     private final Semaphore workers=new Semaphore(2);
+    private final AtomicLong rejected=new AtomicLong();
     private volatile long lastHealthy=System.nanoTime();
     private volatile boolean failed;
     private volatile boolean stopping;
@@ -38,10 +39,13 @@ public class PasswordResetRequestWorker {
         transaction=new TransactionTemplate(manager);transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);transaction.setTimeout(5);
     }
+    public int active() { return 2-workers.availablePermits(); }
+    public long rejected() { return rejected.get(); }
     public boolean healthy() { return !failed && System.nanoTime()-lastHealthy<TimeUnit.SECONDS.toNanos(120); }
     @jakarta.annotation.PreDestroy public void stop() { stopping=true; }
     public void processPending() {
-        if (stopping || !workers.tryAcquire()) return;
+        if (stopping) return;
+        if (!workers.tryAcquire()) { rejected.incrementAndGet();return; }
         try (var database=capacity.database()) {
             if (!control.enabled()) { failed=false;lastHealthy=System.nanoTime();return; }
             Instant now=time.now();

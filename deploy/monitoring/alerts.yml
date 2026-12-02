@@ -1,0 +1,58 @@
+groups:
+  - name: campus-recovery
+    rules:
+      - alert: CampusMonitoringUnavailable
+        expr: up{job=~"campus-app|campus-private|campus-edge|alertmanager"} == 0 or absent(up{job="campus-private"}) or absent(up{job="campus-app"}) or absent(up{job="campus-edge"}) or absent(up{job="alertmanager"}) or campus_monitor_scrape_success == 0 or time() - campus_monitor_last_success_seconds > 60 or campus_edge_stdin_connected == 0
+        for: 1m
+        labels: {severity: critical, owner: Jeffrey-Wang}
+        annotations: {summary: 'Private monitoring or a required scrape is unavailable', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusRecoveryBacklog
+        expr: campus_recovery_intake_oldest_seconds > 30 or campus_recovery_eligible_link_oldest_seconds > 120 or campus_recovery_intake_deadline_within_60s > 0 or campus_recovery_eligible_link_deadline_within_120s > 0
+        for: 30s
+        labels: {severity: warning, owner: Jeffrey-Wang}
+        annotations: {summary: 'Recovery intake or eligible mail is approaching its deadline', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusRecoverySafetyFailure
+        expr: campus_recovery_control_row_missing > 0 or campus_recovery_health_intake_paused > 0 or campus_recovery_notice_deadline_within_1h > 0 or campus_recovery_notice_failed_retained > 0 or campus_recovery_crypto_failure_retained > 0 or campus_recovery_intake_expired_pending > 0 or campus_recovery_intake_expired_lease > 0 or campus_recovery_mail_expired_lease > 0
+        for: 30s
+        labels: {severity: critical, owner: Jeffrey-Wang}
+        annotations: {summary: 'Recovery is paused or a mail/security deadline failed', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusAuditExportStale
+        expr: campus_audit_snapshot_missing > 0 or campus_audit_export_success == 0 or time() - campus_audit_snapshot_completed_seconds > 300 or campus_audit_snapshot_completed_seconds > time() + 60
+        for: 1m
+        labels: {severity: critical, owner: Jeffrey-Wang}
+        annotations: {summary: 'Durable audit snapshot is missing, stale, failed, or has a future clock', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusAuditRetentionGap
+        expr: campus_audit_snapshot_expired_events > 0 or campus_audit_sink_retention_due > 0 or campus_recovery_audit_retention_due > 0 or campus_recovery_terminal_mail_cleanup_due > 0 or campus_recovery_terminal_intake_cleanup_due > 0
+        for: 5m
+        labels: {severity: critical, owner: Jeffrey-Wang}
+        annotations: {summary: 'Retention is overdue or audit records arrived after their retention deadline', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusRequestLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="campus-app",uri!~"/actuator.*"}[5m]))) > 2 or histogram_quantile(0.95, sum by (le) (rate(campus_edge_request_duration_seconds_bucket[5m]))) > 5
+        for: 5m
+        labels: {severity: warning, owner: Jeffrey-Wang}
+        annotations: {summary: 'Application or edge p95 response latency exceeds its investigation budget', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusServerErrors
+        expr: sum(rate(http_server_requests_seconds_count{job="campus-app",status=~"5.."}[5m])) > 0.01 or sum(rate(campus_edge_failures_total[5m])) > 0.01
+        for: 2m
+        labels: {severity: critical, owner: Jeffrey-Wang}
+        annotations: {summary: 'Application 5xx or edge failures are sustained', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusCapacityRejected
+        expr: sum by (pool) (increase(campus_permit_rejections_total[5m])) > 0 or sum(increase(campus_edge_capacity_rejections_total[5m])) > 0 or campus_permits_active / campus_permits_max >= 1
+        for: 1m
+        labels: {severity: warning, owner: Jeffrey-Wang}
+        annotations: {summary: 'Bounded work permits are saturated or rejecting work', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusTimeouts
+        expr: sum(increase(campus_database_timeouts_total[5m])) > 0 or sum(increase(hikaricp_connections_timeout_total[5m])) > 0 or sum(increase(campus_upload_timeouts_total[5m])) > 0 or sum(increase(campus_edge_timeouts_total[5m])) > 0
+        for: 30s
+        labels: {severity: warning, owner: Jeffrey-Wang}
+        annotations: {summary: 'Database, pool, upload or edge timeouts occurred', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusWorkerUnhealthy
+        expr: campus_background_healthy == 0 and on(worker) campus_background_enabled == 1
+        for: 1m
+        labels: {severity: critical, owner: Jeffrey-Wang}
+        annotations: {summary: 'An enabled recovery or mail worker is not healthy', runbook: 'docs/MONITORING.md#incident-response'}
+      - alert: CampusAlertDeliveryFailed
+        expr: increase(alertmanager_notifications_failed_total[5m]) > 0 or increase(alertmanager_notification_requests_failed_total[5m]) > 0
+        for: 1m
+        labels: {severity: critical, owner: Jeffrey-Wang}
+        annotations: {summary: 'Alertmanager could not deliver notifications; use the independent escalation channel', runbook: 'docs/MONITORING.md#incident-response'}

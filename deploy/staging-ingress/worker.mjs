@@ -119,9 +119,7 @@ async function forward(request, url, token, body) {
   return outgoing;
 }
 
-export default {
-  async fetch(request, env) {
-    const started = Date.now();
+async function handleRequest(request, env, started, metric) {
     const url = new URL(request.url);
     if (url.protocol !== 'https:') {
       url.protocol = 'https:';
@@ -137,7 +135,10 @@ export default {
       return reject(new Rejection(400, 'Invalid request path.'));
     }
     if (!policy) return forward(request, url, env.ORIGIN_KEY, request.body);
-    if (active >= MAX_ACTIVE) return reject(new Rejection(503, 'Upload capacity is occupied.'));
+    if (active >= MAX_ACTIVE) {
+      metric.capacity_rejected = 1;
+      return reject(new Rejection(503, 'Upload capacity is occupied.'));
+    }
 
     active++;
     instance ??= crypto.randomUUID();
@@ -165,6 +166,36 @@ export default {
     } finally {
       active--;
       console.info({ ...receipt, released: Date.now(), activeAfterRelease: active });
+    }
+}
+
+function metricRoute(request) {
+  try {
+    const path = new URL(request.url).pathname;
+    return policyFor('POST', path)?.name ?? (path.startsWith('/api/') ? 'api' : 'other');
+  } catch {
+    return 'other';
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const started = Date.now();
+    const metric = { event: 'campus.metrics', route: metricRoute(request), duration_seconds: 0,
+      status: 0, active_permits: 0, capacity_rejected: 0, timed_out: 0, failed: 0 };
+    try {
+      const response = await handleRequest(request, env, started, metric);
+      metric.status = response.status;
+      metric.timed_out = Number(response.status === 408 || response.status === 504);
+      metric.failed = Number(response.status >= 500);
+      return response;
+    } catch (error) {
+      metric.failed = 1;
+      throw error;
+    } finally {
+      metric.duration_seconds = Math.max(0, Date.now() - started) / 1000;
+      metric.active_permits = active;
+      console.info(JSON.stringify(metric));
     }
   },
 };

@@ -1,4 +1,8 @@
 node_modules
+**/node_modules
+**/test-results
+deploy/monitoring/secrets
+deploy/monitoring/state
 dist
 backend/target
 backend/data

@@ -1,0 +1,521 @@
+{
+  "uid": "campus-recovery",
+  "title": "Private recovery and audit operations",
+  "tags": [
+    "private",
+    "JEF-18"
+  ],
+  "schemaVersion": 40,
+  "version": 1,
+  "editable": false,
+  "timezone": "utc",
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Recovery backlog (events)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "campus_recovery_intake_pending",
+          "legendFormat": "intake"
+        },
+        {
+          "refId": "B",
+          "expr": "campus_recovery_eligible_link_pending",
+          "legendFormat": "eligible links"
+        },
+        {
+          "refId": "C",
+          "expr": "campus_recovery_notice_pending",
+          "legendFormat": "password-change notices"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Oldest eligible work (seconds)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "campus_recovery_intake_oldest_seconds",
+          "legendFormat": "intake age"
+        },
+        {
+          "refId": "B",
+          "expr": "campus_recovery_eligible_link_oldest_seconds",
+          "legendFormat": "eligible link age"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Application and edge p95 latency",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(http_server_requests_seconds_bucket{uri!~\"/actuator.*\"}[5m])))",
+          "legendFormat": "application p95"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(campus_edge_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "edge p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Application 5xx and edge failures / second",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))",
+          "legendFormat": "application 5xx"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(campus_edge_failures_total[5m]))",
+          "legendFormat": "edge failures"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Active application permits / limit",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "campus_permits_active / campus_permits_max",
+          "legendFormat": "{{pool}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Permit rejections (5 minutes)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (pool) (increase(campus_permit_rejections_total[5m]))",
+          "legendFormat": "{{pool}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(campus_edge_capacity_rejections_total[5m]))",
+          "legendFormat": "edge"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Statement, lock, pool and upload timeouts",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cause) (increase(campus_database_timeouts_total[5m]))",
+          "legendFormat": "JDBC {{cause}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(hikaricp_connections_timeout_total[5m]))",
+          "legendFormat": "pool acquisition"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (area) (increase(campus_upload_timeouts_total[5m]))",
+          "legendFormat": "upload {{area}}"
+        },
+        {
+          "refId": "D",
+          "expr": "sum(increase(campus_edge_timeouts_total[5m]))",
+          "legendFormat": "edge"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Worker health and scheduling",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "campus_background_healthy",
+          "legendFormat": "healthy: {{worker}}"
+        },
+        {
+          "refId": "B",
+          "expr": "campus_background_enabled",
+          "legendFormat": "enabled: {{worker}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Seconds since durable snapshot",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - campus_audit_snapshot_completed_seconds",
+          "legendFormat": "snapshot age"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "Audit snapshot state",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "campus_audit_snapshot_missing",
+          "legendFormat": "missing checkpoint"
+        },
+        {
+          "refId": "B",
+          "expr": "campus_audit_export_success",
+          "legendFormat": "export success"
+        },
+        {
+          "refId": "C",
+          "expr": "campus_audit_snapshot_scanned_events",
+          "legendFormat": "scanned"
+        },
+        {
+          "refId": "D",
+          "expr": "campus_audit_snapshot_expired_events",
+          "legendFormat": "expired on arrival"
+        },
+        {
+          "refId": "E",
+          "expr": "campus_audit_sink_retention_due",
+          "legendFormat": "sink retention due"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "Monitoring and edge input health",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=~\"campus-.*|alertmanager\"}",
+          "legendFormat": "scrape: {{job}}"
+        },
+        {
+          "refId": "B",
+          "expr": "campus_monitor_scrape_success",
+          "legendFormat": "SQL poll success"
+        },
+        {
+          "refId": "C",
+          "expr": "campus_edge_stdin_connected",
+          "legendFormat": "edge stream connected"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "title": "Alert delivery attempts and failures",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(alertmanager_notification_requests_total[5m])",
+          "legendFormat": "attempts: {{integration}}"
+        },
+        {
+          "refId": "B",
+          "expr": "increase(alertmanager_notification_requests_failed_total[5m])",
+          "legendFormat": "failed attempts: {{integration}}"
+        },
+        {
+          "refId": "C",
+          "expr": "increase(alertmanager_notifications_failed_total[5m])",
+          "legendFormat": "failed notifications: {{integration}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "Recovery controls and failed notices",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 48
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "campus_recovery_recovery_enabled",
+          "legendFormat": "recovery enabled"
+        },
+        {
+          "refId": "B",
+          "expr": "campus_recovery_operator_intake_paused",
+          "legendFormat": "operator paused"
+        },
+        {
+          "refId": "C",
+          "expr": "campus_recovery_health_intake_paused",
+          "legendFormat": "health paused"
+        },
+        {
+          "refId": "D",
+          "expr": "campus_recovery_notice_failed_retained",
+          "legendFormat": "failed notices"
+        },
+        {
+          "refId": "E",
+          "expr": "campus_recovery_crypto_failure_retained",
+          "legendFormat": "crypto failures"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "title": "Edge last observed isolate occupancy",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "campus-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 48
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "campus_edge_active_permits",
+          "legendFormat": "last observed isolate"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

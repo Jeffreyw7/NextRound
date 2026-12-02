@@ -20,6 +20,47 @@ A temporary Cloudflare preview in EWR ran the same Worker source with native tim
 
 ## Executed checks
 
+### JEF-18 operator email and dashboard access, December 2, 2026
+
+The staging email receiver is Jeffrey Wang's Mailtrap signup Gmail inbox. JEF-17 confirmed delivery there and verified the deployed human support link. Render Free hosts the application and can sleep after 15 idle minutes. The project decision index records the recipient, services, operator, and outstanding collector host for other JEF issues. [NextRound staging decisions](https://linear.app/jeffreywang/document/06-decisions-risks-and-resource-index-df156e3277e4) · [JEF-17](https://linear.app/jeffreywang/issue/JEF-17/verify-external-verification-and-recovery-email-delivery)
+
+- The local Prometheus rule fired for a synthetic recovery backlog. Alertmanager retried after SMTP 451 and delivered both `[firing]` and `[resolved]` to the loopback mail receiver. All 14 monitoring and export tests passed with PostgreSQL 18.6, Prometheus 3.16.0 and Alertmanager 0.35.1. All seven Worker tests and both Prometheus rule fixtures passed. `amtool` loaded the shipping email configuration with a fixture recipient and password file.
+- Grafana OSS 13.3.2 provisioned the 14-panel dashboard. A disposable Viewer opened it in Chrome. The backlog panel displayed all three seeded series, and its range query returned 2 intake requests, 3 eligible links, and 4 password-change notices. Anonymous dashboard and datasource requests returned 401. Attempts by the Viewer to create a dashboard in the folder and read admin settings returned 403.
+- A live authentication-only check on `live.smtp.mailtrap.io:2525` verified the server certificate with TLS 1.3. Mailtrap rejected the temporary JEF-17 credential with SMTP 535. This check sent zero messages. The operator inbox still needs firing and resolved receipts from the deployed alert route.
+
+See JEF-18 for the checked revision. Hosted monitoring still needs a continuous host within the US$0 budget, a current live SMTP credential, deployed source and sink roles, sink backup and retention evidence, and edge-feed coverage. Jeffrey owns these checks. [JEF-18](https://linear.app/jeffreywang/issue/JEF-18/connect-monitoring-alert-delivery-and-durable-recovery-audit-export)
+
+### JEF-18 monitoring implementation — December 1, 2026
+
+Checked base revision `78ef927ac9b3685c93e98593b569dbd3841e86dd` plus the uncommitted JEF-18 candidate on `jeffreywz2016/jef-18-connect-monitoring-alert-delivery-and`. [Monitoring configuration, access, ownership and retention](MONITORING.md) records the new application/edge instrumentation, private collector, Prometheus/Alertmanager wiring, Grafana dashboard and separate PostgreSQL audit sink.
+
+The local monitoring suite passed 14 tests without skips on Node 25.2.0 and disposable PostgreSQL 18.6 clusters. It proved timestamp ties across cursor batches, a commit invisible to the first snapshot and captured by the next, deduplicated replay, rollback on source/checkpoint failure, lost-commit-acknowledgement replay, database restart persistence, conflicting-record rejection, concurrent-export exclusion, event-age retention, and restricted source/sink/HTTP permissions. It also tested bounded private edge-log ingestion and fixed metric labels. This is PostgreSQL 18 local evidence; it does not establish Neon PostgreSQL 17 failover behavior.
+
+Prometheus 3.16.0 and Alertmanager 0.35.1 ran on temporary loopback ports. A seeded backlog activated the actual `CampusRecoveryBacklog` rule, the receiver deliberately returned 503, the retry delivered the firing notification, and clearing the backlog delivered a resolved notification. The drill used accelerated scrape/evaluation and notification grouping intervals, with the production rule expression and 30-second pending interval unchanged. All 11 rule definitions and two firing/recovery rule fixtures passed `promtool`; `amtool` accepted the webhook configuration. This proves local delivery, not receipt by Jeffrey's real on-call destination.
+
+Application telemetry focused checks passed: 37 tests, followed by four JDBC classifier tests after adding the separate `55P03` lock-unavailable category. They include live HTTP rejection of missing/wrong tokens and ordinary sessions, absence of database borrowing during scraping, HTTP error/timeout histograms, a real stalled upload, and released permits.
+
+| Final local check | Observed result |
+| --- | --- |
+| `npm run build` from repository root | TypeScript and Vite production build passed. |
+| Maven `-Pwith-ui,postgres-it -Dit.test=PostgresMonitoringIT -Dpostgres.test.bin=<PG18-bin> verify` from `backend/` | 235 unit/H2 tests and one real PostgreSQL restricted-report integration test passed, zero failures/errors/skips; bundled UI packaging passed. Maven 3.9.11, JDK 21.0.12.1, Java 17 source target. |
+| Maven `-Pwith-ui -Dtest=MonitoringOriginHttpTest,MonitoringHttpTest,MonitoringDisabledHttpTest,MonitoringFiltersTest,StagingOriginIntegrationTest package` after the origin-gate repair | Nine focused tests passed without skips; rebuilt final JAR. The unchanged suite evidence above is retained; this run specifically rechecked the security repair and rebuilt all source. |
+| `npm run test:smoke` against the final JAR | Real HTTP/assets, SMTP verification/reset link/notice, stalled uploads, session/credential revocation, single use, preserved application/theme data, imports, CSRF and application/import JVM restart recovery passed. |
+| `npm test --prefix deploy/monitoring` with all three binary variables | 14 tests passed without skips. After dashboard/credential configuration repairs, the live Prometheus/Alertmanager test passed again, asserting simultaneous dashboard values and both scrape credentials from the shipped configuration. |
+| `node --test deploy/staging-ingress/worker.test.mjs` | Seven passed, zero skips. |
+| Prometheus/Alertmanager configuration | Prometheus config syntax, 11 alert rules, two rule fixtures, and Alertmanager config passed. Actual loopback delivery/recovery receipts were retained. |
+| Diff hygiene | `git diff --check` passed; Git noted only the existing checkout's LF/CRLF conversion policy. |
+
+Local logs are in ignored `test-results/backend-verify.log`, `backend-origin-repair.log`, `monitoring-tests.log`, `alert-dashboard-repair.log`, and `http-smoke.log`; synthetic webhook receipts are under `test-results/alert-delivery-xImAkv/`. The downloaded Windows test tools matched official release checksums: Prometheus `89c03c2f24400fb58668440b6d7226f68564acda27d657e77acfbda42be32cb3`; Alertmanager `89deab50f465f3d7eb79f392d87493ac1972c6ffdefe617c0699458af933cfcf`. These artifacts are local evidence, not committed credentials or a hosted deployment record.
+
+Independent generic helper `candidate_review` used the Simplicit critic profile and cleared its findings after repair: the metrics chain now preserves the configured staging origin gate, direct scrapes supply the origin credential, and dashboard series use separate queries. Its final narrow check also accepted the Docker context exclusions for operational secrets/state. Independent generic helper `comment_review` ran the Comment Sicko brief with inherited settings (no native reviewer roles were loaded): proposed comment deletions **0**, actual deletions **0**, restored comments **0**, `MUST KILL` findings **0**, accepted comment-driven fixes/encodings **0**. It preserved the operator checkpoint contract, dependency timeout contract, admission invariants and metric protocol metadata; no unresolved comment constraint remained. Helpers finished; the host provides no record-deletion action.
+
+Not run: Docker image/Compose rollout (Docker unavailable), Grafana rendering/viewer-role checks, hosted alert/provider/sink checks, and PostgreSQL 17/JDK 17 runtime checks in this session. No frontend source changed, so the frontend test suite was not rerun; the frontend was rebuilt for the final bundled smoke test. These limits remain distinct from passing local checks.
+
+**Hosted monitoring remains open:** select an always-running host within the approved $0 budget and a private alert receiver/escalation channel; deploy the reviewed revision; verify Grafana viewer permissions and rendering, actual alert firing/recovery, provider edge-feed completeness, sink backup/retention and managed durability. No hosted service, provider credential, recovery activation or real notification was changed by this local implementation. A snapshot completion timestamp is not an event-time completeness frontier; do not feed it into the legacy report's `audit_exported_through` parameter. Rows deleted before observation remain outside a polling exporter's guarantee.
+
+### Earlier application evidence
+
 The local checks below were recorded on October 29, 2026.
 
 | Check | Evidence and scope |
@@ -53,7 +94,7 @@ PostgreSQL binaries came from [EDB's official distribution](https://www.enterpri
 | HTTPS and trusted edge | The public Worker, protected Render origin, forwarding policy and byte limits are verified. The private Cloudflare run measured expiry and slot recovery for both import routes. Their public ingress timeout receipts remain open. [Staging ingress review](#staging-ingress-review) |
 | SMTP/provider | Authorized test mailbox and configured provider/sender domain: SPF/DKIM/DMARC, link tracking disabled, actual inbox delivery, bounce handling, supported clients/scanners and recovery/support destinations. Loopback acceptance proves no external delivery. |
 | Sustained SLO/load | Section 12 of the design requires at least 30 minutes with managed PostgreSQL, representative workspace/login traffic, distributed legitimate IP/address budgets, boundary bursts and production-equivalent resources. Run the separate campus/shared-NAT and daily mail-ceiling cases. |
-| Monitoring and audit export | Connect private report/logs and application/edge latency, 5xx, permits and timeout telemetry to dashboards/on-call alerts; test alert delivery and recovery. Supply a durable audit sink/checkpoint and prove late-commit-safe export, deduplication and retention. The SQL report is not an exporter. |
+| Monitoring and audit export | JEF-18 supplies instrumentation, collector/exporter, dashboards and alert configuration with local delivery/recovery and PostgreSQL replay/permission evidence. Deploy them to the approved always-running host and restricted sink, verify real on-call delivery/recovery, dashboard access, retention, backup/durability and provider edge-feed completeness. See [monitoring runbook](MONITORING.md) and the JEF-18 local record above. |
 | Managed durability/failover | Verify the deployed primary's acknowledged-commit durability, failover fencing and backup/session-store procedures. Local logical restore and clean restart do not establish crash or managed failover behavior. |
 | Operational sign-off | Real on-call/provider/database owners, maintained password blocklist, support ownership-proof process, secret rotation evidence and engineering/operator approval. |
 

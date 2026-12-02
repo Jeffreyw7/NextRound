@@ -18,7 +18,7 @@ public class ImportPreviewRepository {
         @Override public String toString() { return "StoredImport[redacted]"; }
     }
     private final JdbcTemplate jdbc;
-    public ImportPreviewRepository(JdbcTemplate jdbc) { this.jdbc=new ImportJdbcTemplate(jdbc.getDataSource()); }
+    public ImportPreviewRepository(JdbcTemplate jdbc) { this.jdbc=new ImportJdbcTemplate(jdbc); }
     Stored find(UUID owner,UUID id,boolean lock) {
         var rows=jdbc.query("select * from application_imports where id=? and owner_id=?"+(lock?" for update nowait":""),
                 (rs,n)->new Stored(rs.getObject("id",UUID.class),rs.getObject("owner_id",UUID.class),rs.getString("state"),

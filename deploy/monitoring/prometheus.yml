@@ -1,0 +1,34 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: staging
+    owner: Jeffrey-Wang
+rule_files:
+  - alerts.yml
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['127.0.0.1:9093']
+scrape_configs:
+  - job_name: campus-app
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: secrets/app-metrics-token
+    http_headers:
+      X-Campus-Origin-Key:
+        files: [secrets/app-origin-key]
+    static_configs:
+      - targets: ['127.0.0.1:8080']
+  - job_name: campus-private
+    metrics_path: /metrics
+    authorization:
+      credentials_file: secrets/collector-metrics-token
+    static_configs:
+      - targets: ['127.0.0.1:9400']
+  - job_name: campus-edge
+    static_configs:
+      - targets: ['127.0.0.1:9401']
+  - job_name: alertmanager
+    static_configs:
+      - targets: ['127.0.0.1:9093']

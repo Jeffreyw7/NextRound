@@ -1,0 +1,22 @@
+global:
+  resolve_timeout: 2m
+templates:
+  - secrets/on-call.tmpl
+route:
+  receiver: staging-on-call
+  group_by: [alertname, environment]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+receivers:
+  - name: staging-on-call
+    email_configs:
+      - to: '{{ template "campus.on-call" . }}'
+        from: hello@demomailtrap.co
+        smarthost: live.smtp.mailtrap.io:2525
+        auth_username: api
+        auth_password_file: secrets/mailtrap-smtp-password
+        require_tls: true
+        send_resolved: true
+        headers:
+          Subject: '[{{ .Status }}] {{ .GroupLabels.alertname }} (staging)'

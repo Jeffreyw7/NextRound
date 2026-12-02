@@ -7,11 +7,16 @@ import org.slf4j.LoggerFactory;
 
 public final class AuthWorkLimiter {
     private final Semaphore permits;
+    private final int maximumActive;
     private final AtomicLong rejected = new AtomicLong();
     public AuthWorkLimiter(int maximumActive) {
         if (maximumActive < 1) throw new IllegalArgumentException("Invalid authentication concurrency");
+        this.maximumActive = maximumActive;
         permits = new Semaphore(maximumActive);
     }
+    public int maximumActive() { return maximumActive; }
+    public int active() { return maximumActive-permits.availablePermits(); }
+    public long rejected() { return rejected.get(); }
     public Permit tryAcquire() {
         if (permits.tryAcquire()) return new Permit();
         long count = rejected.incrementAndGet();
