@@ -28,3 +28,29 @@ tests:
       - eval_time: 2m
         alertname: CampusAuditExportStale
         exp_alerts: []
+  - name: Local application alerts fire under load and clear after recovery
+    interval: 15s
+    input_series:
+      - series: 'http_server_requests_seconds_bucket{job="campus-app",le="4"}'
+        values: '0+15x28 420+0x28'
+      - series: 'http_server_requests_seconds_bucket{job="campus-app",le="+Inf"}'
+        values: '0+15x28 420+0x28'
+      - series: 'http_server_requests_seconds_count{job="campus-app",status="503"}'
+        values: '0+15x28 420+0x28'
+      - series: 'campus_permits_active{pool="imports"}'
+        values: '4+0x28 0+0x28'
+      - series: 'campus_permits_max{pool="imports"}'
+        values: '4+0x57'
+      - series: 'campus_database_timeouts_total'
+        values: '0+1x28 28+0x28'
+    promql_expr_test:
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing",alertname=~"Campus(RequestLatency|ServerErrors|CapacityRejected|Timeouts)"})'
+        eval_time: 6m
+        exp_samples:
+          - {labels: '{alertname="CampusRequestLatency"}', value: 1}
+          - {labels: '{alertname="CampusServerErrors"}', value: 1}
+          - {labels: '{alertname="CampusCapacityRejected"}', value: 1}
+          - {labels: '{alertname="CampusTimeouts"}', value: 1}
+      - expr: 'ALERTS{alertname=~"Campus(RequestLatency|ServerErrors|CapacityRejected|Timeouts)"}'
+        eval_time: 14m
+        exp_samples: []

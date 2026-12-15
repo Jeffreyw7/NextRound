@@ -1,6 +1,23 @@
 # Private recovery monitoring and audit export
 
-Prometheus scrapes the application, staging edge, and private SQL collector. Grafana displays recovery health. Alertmanager emails the staging operator. A separate PostgreSQL database holds exported audit events and checkpoints. Hosted monitoring still needs deployment. The staging budget is US$0/month.
+JEF-18 covers local monitoring during a demo or test session. Jeffrey Wang owns the local checks. Nothing runs after the test exits. Hosted monitoring remains a separate release check.
+
+## Run locally
+
+Use Node 22.18 or later and installed PostgreSQL, Prometheus and Alertmanager binaries. From the repository root in PowerShell, with the binaries on PATH, run
+
+```powershell
+$env:PG_TEST_BIN = Split-Path (Get-Command initdb.exe -ErrorAction Stop).Source
+$env:PROMETHEUS_BIN = (Get-Command prometheus.exe -ErrorAction Stop).Source
+$env:ALERTMANAGER_BIN = (Get-Command alertmanager.exe -ErrorAction Stop).Source
+npm.cmd ci --prefix deploy/monitoring --ignore-scripts
+promtool test rules deploy/monitoring/alerts.test.yml
+npm.cmd test --prefix deploy/monitoring
+```
+
+Expect zero failures and zero skips. The tests use temporary PostgreSQL databases, simulated application and edge traffic, and a local mail receiver. They leave the app's H2 file alone. Check the printed evidence folder for `receipts.json` with both firing and resolved messages. No Mailtrap account or cloud service is needed. Receipts and logs stay under ignored `test-results/` until the operator removes them. Local test data is synthetic.
+
+The remaining sections describe the individual services and optional staging setup.
 
 ## Ownership and access
 
@@ -96,8 +113,6 @@ No polling exporter can recover a row already deleted before observation. Indepe
 
 Jeffrey checks private monitoring/receiver health first, then source backlog and worker/permit/timeout panels. Keep recovery disabled or operator-paused when audit export or recovery safety alerts fire. Do not bypass admission, widen roles, delete application databases, or disable retention to clear an alert. Repair credentials/network/capacity, rerun the complete export, and verify checkpoint freshness and recovered notifications. Investigate expired-on-arrival events as a potential historical gap, even after the freshness alert resolves. If notification delivery fails, use the separately recorded escalation channel; the failing channel cannot alert about its own total outage.
 
-## Verification and hosted closure
+## Hosted release checks
 
-Run `npm test --prefix deploy/monitoring` with `PG_TEST_BIN` pointing to disposable-cluster PostgreSQL binaries and `PROMETHEUS_BIN`/`ALERTMANAGER_BIN` pointing to executables. Without those variables the relevant integration tests explicitly skip; that is not a pass for release readiness. Tests initialize their own databases, use synthetic records, and send only to a loopback SMTP receiver. They never target the application's database or the real on-call recipient. Logs/receipts stay under ignored `test-results/`.
-
-Before closing JEF-18, attach the checked revision and deployed image/config digests, private dashboard URL and viewer-role denial receipts, real receiver firing/recovery receipts, application/SQL permission denials, source/sink identity and backup policy, exporter restart/replay/late-commit evidence, retention job evidence, unsampled edge feed/canary evidence, and Jeffrey's acceptance. Record hosted provider limitations separately from local checks. [Readiness record](PASSWORD-RESET-READINESS.md)
+Before enabling hosted recovery, record the deployed revision and image/config digests, private dashboard URL and viewer-role denial receipts, real receiver firing/recovery receipts, application/SQL permission denials, source/sink identity and backup policy, exporter restart/replay/late-commit evidence, retention job evidence, unsampled edge feed/canary evidence, and Jeffrey's acceptance. Record hosted provider limitations separately from local checks. [Readiness record](PASSWORD-RESET-READINESS.md)

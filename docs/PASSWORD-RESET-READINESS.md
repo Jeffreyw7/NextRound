@@ -20,6 +20,12 @@ A temporary Cloudflare preview in EWR ran the same Worker source with native tim
 
 ## Executed checks
 
+### JEF-18 local acceptance, December 15, 2026
+
+JEF-18 covers [local sessions](MONITORING.md#run-locally). At revision `5c5457ba9684fa330fb48bc1a309b0ce16c0771a` with local test and documentation changes, all 14 monitoring tests and three Prometheus rule scenarios passed. Grafana loaded 14 panels. Anonymous access returned 401 and Viewer writes and admin requests returned 403.
+
+A separate drill used the bundled Java app with temporary H2, a disposable PostgreSQL source and sink, and simulated edge traffic. Prometheus scraped the authenticated app. Missing and invalid tokens returned 401. Stopping the collector triggered a local email at 06:39:55 UTC. After restart the local receiver got the recovery email at 06:40:55 without replay. Both audit events reached the sink. Scrapes and evaluations ran every second, with the configured 10-second notification wait and one-minute group interval. Hosted release checks remain open.
+
 ### JEF-18 operator email and dashboard access, December 2, 2026
 
 The staging email receiver is Jeffrey Wang's Mailtrap signup Gmail inbox. JEF-17 confirmed delivery there and verified the deployed human support link. Render Free hosts the application and can sleep after 15 idle minutes. The project decision index records the recipient, services, operator, and outstanding collector host for other JEF issues. [NextRound staging decisions](https://linear.app/jeffreywang/document/06-decisions-risks-and-resource-index-df156e3277e4) · [JEF-17](https://linear.app/jeffreywang/issue/JEF-17/verify-external-verification-and-recovery-email-delivery)
