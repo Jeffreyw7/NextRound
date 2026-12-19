@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { CalendarDays, Download } from 'lucide-react';
 import type { Activity, Application } from '../domain/application';
 import { calendarEvents, calendarFile } from '../domain/calendar';
@@ -12,8 +12,10 @@ export function CalendarExport({ application }: { application: Application }) {
   const events = calendarEvents(application);
   const [selected, setSelected] = useState('');
   const [error, setError] = useState('');
+  const noteId = useId();
   const event = events.find(item => item.id === selected) ?? events[0];
   if (!event) return null;
+  const isFollowUp = event.kind === 'Follow-up';
 
   function download(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -47,6 +49,9 @@ export function CalendarExport({ application }: { application: Application }) {
       <p>Times use {Intl.DateTimeFormat().resolvedOptions().timeZone} and apply only to this download.</p>
     </div>}
     {error && <div role="alert" className="error-box">{error}</div>}
-    <button className="button secondary" type="submit"><Download size={16}/> Download calendar event</button>
+    {isFollowUp && <p id={noteId}>Changing the follow-up date creates a separate event. Remove the old calendar entry if you no longer need it.</p>}
+    <button className="button secondary" type="submit" aria-describedby={isFollowUp ? noteId : undefined}>
+      <Download size={16}/> Download calendar event
+    </button>
   </form>;
 }
