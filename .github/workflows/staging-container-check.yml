@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   compose:
-    if: github.repository == 'Jeffreyw7/Internship-Tracker-Demo'
+    if: github.repository == 'Jeffreyw7/NextRound'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     defaults:
