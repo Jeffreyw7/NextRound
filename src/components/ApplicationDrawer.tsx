@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { ArrowUpRight, BriefcaseBusiness, CalendarDays, Check, Circle, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { blankDraft, formatDate, STATUSES, today, type Application, type ApplicationDraft, type InterviewStage } from '../domain/application';
 import { CompanyMark, StatusBadge } from './Shared';
+import { CalendarExport } from './CalendarExport';
 // Receive persistence callbacks from the workspace rather than calling the API directly.
 interface Props { application:Application|null; isNew:boolean; onClose:()=>void; onSave:(draft:ApplicationDraft,id?:string,version?:number)=>Promise<void>; onDelete:(app:Application)=>Promise<void> }
 export function ApplicationDrawer({application,isNew,onClose,onSave,onDelete}:Props) {
@@ -70,7 +71,9 @@ export function ApplicationDrawer({application,isNew,onClose,onSave,onDelete}:Pr
         <div className="detail-dates"><div><span>Applied</span><strong>{formatDate(a.appliedDate)}</strong></div><div><span>Deadline</span><strong>{formatDate(a.deadline)}</strong></div><div><span>Follow-up</span><strong>{formatDate(a.followUpDate)}</strong></div></div>
         <div className="form-section"><div className="section-heading"><h3>Interview journey</h3><span className="mini-count">{a.stages.filter(s=>s.state==='Completed').length} / {a.stages.length} complete</span></div>
           {a.stages.length?<div className="timeline">{a.stages.map((s,i)=><div className={'timeline-stage '+s.state.toLowerCase()} key={s.id}><div className="timeline-marker">{s.state==='Completed'?<Check size={13}/>:i+1}</div><div><strong>{s.name}</strong><p>{s.date?formatDate(s.date)+' · ':''}{s.state}</p></div></div>)}</div>:<p className="form-empty">Your interview journey starts here. Add stages when you hear back.</p>}
-        </div><div className="form-section"><h3>Notes & preparation</h3><p className="detail-notes">{a.notes||'No notes yet. Add contacts, questions, and interview prep here.'}</p></div>
+        </div>
+        <CalendarExport application={a}/>
+        <div className="form-section"><h3>Notes & preparation</h3><p className="detail-notes">{a.notes||'No notes yet. Add contacts, questions, and interview prep here.'}</p></div>
         {error&&<div ref={saveError} tabIndex={-1} className="error-box" role="alert">{error}</div>}<p className="updated">Last updated {new Date(a.updatedAt).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</p>
         {/* Require an explicit confirmation before requesting a soft deletion. */}
         {confirmDelete&&<div ref={deleteConfirmation} tabIndex={-1} className="delete-confirm"><strong>Delete this application?</strong><p>You can undo this immediately after deleting.</p><div><button className="button secondary" onClick={()=>setConfirmDelete(false)}>Keep application</button><button className="button danger" disabled={saving} onClick={deleteRecord}>Delete application</button></div></div>}
