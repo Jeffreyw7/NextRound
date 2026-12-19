@@ -29,7 +29,7 @@ concurrency:
 jobs:
   publish:
     if: >-
-      github.repository == 'Jeffreyw7/Internship-Tracker-Demo' &&
+      github.repository == 'Jeffreyw7/NextRound' &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/jef-15-staging-rollout')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
