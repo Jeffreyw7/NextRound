@@ -48,10 +48,12 @@ function eventDates(event: Activity, time: string, minutes: number) {
 
 export function calendarFile(event: Activity, time = '', minutes = 30) {
   const { company, role } = event.application;
+  // An application can have successive follow-ups. Interviews already have a stable stage ID.
+  const uid = event.kind === 'Follow-up' ? event.id + '-' + event.date : event.id;
   const title = event.kind === 'Interview' ? 'Interview · ' + event.label : 'Follow-up';
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NextRound//Calendar//EN',
-    'BEGIN:VEVENT', 'UID:' + escapeText(event.id) + '@nextround.local', 'DTSTAMP:' + utc(new Date()),
+    'BEGIN:VEVENT', 'UID:' + escapeText(uid) + '@nextround.local', 'DTSTAMP:' + utc(new Date()),
     ...eventDates(event, time, minutes),
     'SUMMARY:' + escapeText(title + ' · ' + company + ' · ' + role),
     'END:VEVENT', 'END:VCALENDAR', '',

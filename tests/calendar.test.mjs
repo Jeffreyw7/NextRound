@@ -21,6 +21,21 @@ test('offers only dated follow-ups and scheduled interviews on active applicatio
   assert.deepEqual(calendarEvents({...application, followUpDate:'', stages:[]}), []);
 });
 
+test('follow-up IDs distinguish dates, while a rescheduled interview keeps its stage ID', () => {
+  function uid(event, time) {
+    const file = calendarFile(event, time).replaceAll('\r\n ', '');
+    return file.match(/^UID:(.+)$/m)[1];
+  }
+  const followUp = followUpDate => calendarEvents({...application, followUpDate, stages:[]})[0];
+  const first = uid(followUp('2028-05-01'));
+  assert.equal(uid(followUp('2028-05-01')), first);
+  assert.equal(followUp(''), undefined);
+  assert.notEqual(uid(followUp('2028-05-15')), first);
+
+  const [,panel] = calendarEvents(application);
+  assert.equal(uid(panel, '10:15'), uid({...panel, date:'2028-07-03'}, '14:00'));
+});
+
 test('an all-day follow-up keeps the saved leap day and excludes notes and other activities', () => {
   const [followUp] = calendarEvents(application);
   const file = calendarFile(followUp);
