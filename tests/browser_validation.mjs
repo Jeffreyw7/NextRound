@@ -252,6 +252,15 @@ async function updateFromDrawer(page, value) {
   await button(drawer(page), 'Save changes').click();
 }
 
+async function checkFollowUpNote(modal) {
+  const note = modal.getByText(/separate event/i);
+  assert.ok(await note.isVisible());
+  assert.match(await note.innerText(), /remove the old/i);
+  const id = await note.getAttribute('id');
+  assert.ok(id);
+  assert.equal(await button(modal, 'Download calendar event').getAttribute('aria-describedby'), id);
+}
+
 async function exercise(page, second, isolated, base) {
   await page.goto(base);
   await check('Sign-in labels, native validation and keyboard focus', async () => {
@@ -312,6 +321,15 @@ async function exercise(page, second, isolated, base) {
     });
     await openRecord(page).click();
     await visible(drawer(page).getByText(note, { exact: true }));
+    await check('Only follow-up downloads explain how to reschedule', async () => {
+      const modal = drawer(page);
+      const event = modal.getByRole('combobox', { name: 'Event', exact: true });
+      await event.selectOption(await event.locator('option').filter({ hasText: 'Follow-up' }).getAttribute('value'));
+      await checkFollowUpNote(modal);
+      await event.selectOption(await event.locator('option').filter({ hasText: 'Technical screen' }).getAttribute('value'));
+      assert.equal(await modal.getByText(/separate event/i).count(), 0);
+      assert.equal(await button(modal, 'Download calendar event').getAttribute('aria-describedby'), null);
+    });
     await button(drawer(page), 'Close application').click();
   });
   if (await drawer(page).isVisible()) await button(drawer(page), 'Close application').click();
@@ -359,6 +377,7 @@ async function exercise(page, second, isolated, base) {
     await visible(button(page, `Complete ${company} follow-up`));
     await button(workspace(page), /^Applications/).click();
     await openRecord(page).click();
+    await check('A lone follow-up also explains how to reschedule', () => checkFollowUpNote(drawer(page)));
     await button(drawer(page), 'Edit application').click();
     assert.equal(await field(drawer(page), 'Stage 1 status').inputValue(), 'Completed');
     await button(drawer(page), 'Close application').click();

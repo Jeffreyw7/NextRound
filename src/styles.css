@@ -57,3 +57,6 @@ html{background:var(--bg-page)}
 .import-row{scroll-margin-top:12px}.import-dialog details{margin:12px 0}.import-dialog summary{cursor:pointer;font-weight:600;min-height:28px}.import-dialog dl>div{border-bottom:1px solid var(--border-subtle);padding:8px 0}.import-dialog dt{font-weight:600}.import-dialog dd{margin:4px 0}
 .import-literal,.import-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%}.import-dialog pre{font-size:12px;background:var(--bg-subtle);padding:12px;border-radius:6px}.import-dialog table{table-layout:fixed;width:100%;border-collapse:collapse}.import-dialog caption{text-align:left;padding:8px}.import-dialog th,.import-dialog td{padding:10px;text-align:left;border:1px solid var(--border-subtle);vertical-align:top;white-space:normal}.import-dialog .import-footnote{font-size:12px;border-top:1px solid var(--border-subtle);padding-top:16px}
 @media(max-width:600px){.import-dialog{padding:16px;width:calc(100vw - 16px)}.import-fields{grid-template-columns:1fr}.import-dialog>header{gap:10px}.import-dialog h2{font-size:20px}.panel-actions{flex-wrap:wrap}}
+.calendar-export{overflow:visible}
+.calendar-export p{font-size:12px;line-height:1.5;color:var(--text-secondary);margin-bottom:14px;overflow-wrap:anywhere}
+.calendar-export .button{align-self:flex-start}

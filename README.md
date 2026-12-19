@@ -11,6 +11,7 @@ Keep track of where you applied, which interview comes next, and who needs a fol
 - Search your **applications** by company or filter by status to see where you stand.
 - Schedule **interviews** and mark each round complete as you go.
 - See which **follow-ups** are due and check them off after you reach out.
+- Open a saved application and choose **Download calendar event** for a scheduled interview or all-day follow-up. Interview times apply only to the `.ics` file. If you move a follow-up to another day, remove the old event from your calendar before importing the new one.
 - Bring in a **spreadsheet** with CSV import. Preview additions and updates before saving, or export your list back to CSV.
 
 ## Try it locally
